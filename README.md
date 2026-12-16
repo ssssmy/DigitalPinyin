@@ -9,7 +9,7 @@
 
 支持 macOS、Windows 和 Linux。内置约 35 万条读音记录，全拼、简拼、前缀补全和连续组词都在本机完成。
 
-[v0.0.1 版本说明](https://github.com/ssssmy/DigitalPinyin/releases/tag/v0.0.1) · [开始使用](#开始使用) · [按键速查](#按键速查) · [从源码运行](#从源码运行) · [反馈问题](https://github.com/ssssmy/DigitalPinyin/issues)
+[下载安装包](https://github.com/ssssmy/DigitalPinyin/releases/latest) · [开始使用](#开始使用) · [按键速查](#按键速查) · [从源码运行](#从源码运行) · [反馈问题](https://github.com/ssssmy/DigitalPinyin/issues)
 
 ## 为什么「你好」是 64486？
 
@@ -29,17 +29,21 @@
 
 ## 开始使用
 
-1. 仓库仅发布源码。按[源码运行步骤](#从源码运行)启动 DigitalPinyin，首次开启前请查看下方的平台要求。
+1. **安装并打开 DigitalPinyin。** 从 [GitHub Releases](https://github.com/ssssmy/DigitalPinyin/releases/latest) 选择对应的系统和处理器架构，也可以[从源码运行](#从源码运行)。首次开启前请查看下方的平台要求。
 2. **先试打。** 开关默认关闭。用鼠标点窗口里的按键，或在窗口内按数字键试打，不需要全局键盘权限。
 3. **开启全局输入。** 打开右上角开关，切到其他应用的文本框，按实体小键盘上的 `64486`，用小键盘回车确认。也可以试试 `146346`（拼音）、`34664426`（中国）或 `368464`（我爱你）。
 4. **切回数字。** 在主窗口或托盘菜单中关闭开关。其他应用中的主键盘数字行始终可以输入数字。
 
 | 平台 | 全局输入需要什么 |
 | --- | --- |
-| macOS | 首次开启时，在「系统设置 → 隐私与安全性 → 辅助功能」中允许应用，再打开开关。若仍无法启用，按提示检查「输入监控」并重启应用。 |
-| Windows | 打开 Num Lock。管理员权限的窗口可能拒绝普通应用发送的文字。 |
+| macOS | Apple 芯片版请打开 `.dmg`，将应用拖进「应用程序」。首次开启时，在「系统设置 → 隐私与安全性 → 辅助功能」中允许应用，再打开开关。若仍无法启用，按提示检查「输入监控」并重启应用。 |
+| Windows | x64 版运行 `Setup.exe` 安装，打开 Num Lock。管理员权限的窗口可能拒绝普通应用发送的文字。 |
 | Linux · X11 | 打开 Num Lock，需要 XTEST 和支持 `Ctrl+V` 的文本框。部分终端及禁用粘贴的应用不支持。 |
 | Linux · Wayland | 打开 Num Lock，需要已运行的 IBus、已选中的常规输入源和支持 IBus 的应用。系统的 `/usr/bin/python3` 需要能加载 IBus 绑定。在 Debian / Ubuntu 上安装 `ibus python3-gi gir1.2-ibus-1.0`。仅使用 Fcitx 的会话暂不支持。 |
+
+Linux 安装包在 Ubuntu 24.04 上构建。使用 `.deb` 安装后，从应用菜单打开「九键拼音」。使用 `.tar.gz` 时，解压后运行 `./DigitalPinyin/DigitalPinyin`，请保留整个目录。
+
+v0.0.1 的 macOS 包采用临时签名，未经过 Apple 公证，Windows 安装程序未签名。系统可能提示无法验证开发者。发布页提供 `SHA256SUMS.txt` 供核对下载文件。
 
 有托盘或菜单栏图标时，开启全局输入后关闭窗口会让程序留在后台。没有托盘时请最小化窗口。退出程序会停止转换。
 
