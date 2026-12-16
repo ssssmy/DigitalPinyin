@@ -41,8 +41,10 @@ jobs:
           gh api "$run/jobs" --jq '.jobs[] | select(.conclusion=="success") | .id' > jobs
           test "$(wc -l < jobs)" -eq 4
           while read -r job; do
-            gh api "$api/actions/jobs/$job/logs" > "$job.log"
-            grep -F "$source_sha" "$job.log"
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+              "$GITHUB_API_URL/$api/actions/jobs/$job/logs" -o "$job.log"
+            grep -Fq "$source_sha" "$job.log"
+            echo "Verified $source_sha for job $job"
           done < jobs
       - name: Verify artifact digests and prepare checksums
         run: |
@@ -53,7 +55,8 @@ jobs:
           test "$(wc -l < artifacts)" -eq 4
           mkdir files
           while read -r id digest; do
-            gh api "$api/artifacts/$id/zip" > "$id.zip"
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+              "$GITHUB_API_URL/$api/artifacts/$id/zip" -o "$id.zip"
             echo "${digest#sha256:}  $id.zip" | sha256sum --check
             unzip -jn "$id.zip" -d files
           done < artifacts
