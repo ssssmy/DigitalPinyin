@@ -39,7 +39,7 @@
 | macOS | 首次开启时，在「系统设置 → 隐私与安全性 → 辅助功能」中允许应用，再打开开关。若仍无法启用，按提示检查「输入监控」并重启应用。 |
 | Windows | 打开 Num Lock。管理员权限的窗口可能拒绝普通应用发送的文字。 |
 | Linux · X11 | 打开 Num Lock，需要 XTEST 和支持 `Ctrl+V` 的文本框。部分终端及禁用粘贴的应用不支持。 |
-| Linux · Wayland | 打开 Num Lock，需要已运行的 IBus、已选中的常规输入源和支持 IBus 的应用。Debian / Ubuntu 需安装 `ibus python3-gi gir1.2-ibus-1.0`。仅使用 Fcitx 的会话暂不支持。 |
+| Linux · Wayland | 打开 Num Lock，需要已运行的 IBus、已选中的常规输入源和支持 IBus 的应用。系统的 `/usr/bin/python3` 需要能加载 IBus 绑定。在 Debian / Ubuntu 上安装 `ibus python3-gi gir1.2-ibus-1.0`。仅使用 Fcitx 的会话暂不支持。 |
 
 有托盘或菜单栏图标时，开启全局输入后关闭窗口会让程序留在后台。没有托盘时请最小化窗口。退出程序会停止转换。
 
@@ -65,6 +65,8 @@
 ## 从源码运行
 
 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git。项目默认使用 Python 3.12，仓库已包含生成好的词库。
+
+在 Linux 上，当前锁定的 PySide6 依赖要求 x86_64 使用 glibc 2.34 或更高版本，ARM64 使用 glibc 2.39 或更高版本。可以用 `getconf GNU_LIBC_VERSION` 查看本机版本。
 
 ```sh
 git clone https://github.com/ssssmy/DigitalPinyin.git
