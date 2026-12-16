@@ -1,0 +1,27 @@
+[project]
+name = "digitalpinyin"
+version = "0.0.1"
+description = "Offline Chinese nine-key pinyin for desktop numeric keypads"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "PySide6-Essentials>=6.8.3,<6.12",
+    "pyobjc-framework-Quartz>=11; sys_platform == 'darwin'",
+    "pyobjc-framework-ApplicationServices>=11; sys_platform == 'darwin'",
+    "python-xlib>=0.33; sys_platform == 'linux'",
+]
+
+[project.urls]
+Repository = "https://github.com/ssssmy/DigitalPinyin"
+Issues = "https://github.com/ssssmy/DigitalPinyin/issues"
+
+[dependency-groups]
+dev = ["pyinstaller>=6.14,<7", "pytest>=8,<10", "ruff>=0.12", "pillow>=11"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 105

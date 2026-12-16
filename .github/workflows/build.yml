@@ -1,0 +1,53 @@
+name: Desktop builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install Linux desktop libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-keysyms1 libxcb-xinerama0 libgssapi-krb5-2 libegl1 libgl1 fonts-noto-cjk
+      - run: uv sync --locked
+      - run: uv run ruff check digitalpinyin scripts tests
+      - name: Test
+        if: runner.os != 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: uv run pytest -q
+      - name: Test under X11
+        if: runner.os == 'Linux'
+        run: xvfb-run -a env DIGITALPINYIN_TEST_X11=1 QT_QPA_PLATFORM=xcb uv run pytest -q
+      - run: uv run python scripts/package.py
+      - name: Verify macOS bundle
+        if: runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict dist/DigitalPinyin.app
+          dist/DigitalPinyin.app/Contents/MacOS/DigitalPinyin --self-test
+      - name: Verify Windows bundle
+        if: runner.os == 'Windows'
+        run: |
+          $process = Start-Process dist/DigitalPinyin/DigitalPinyin.exe -ArgumentList '--self-test' -PassThru -Wait
+          exit $process.ExitCode
+      - name: Verify Linux bundle
+        if: runner.os == 'Linux'
+        run: xvfb-run -a env QT_QPA_PLATFORM=xcb dist/DigitalPinyin/DigitalPinyin --self-test
