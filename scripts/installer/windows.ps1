@@ -18,11 +18,9 @@ function Find-InnoCompiler {
         "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
         (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
     )
+    # ISCC.exe file metadata can differ from the installed compiler's version.
     foreach ($path in $paths) {
-        if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) {
-            $info = (Get-Item -LiteralPath $path).VersionInfo
-            if ($info.FileMajorPart -eq 6 -and $info.FileMinorPart -ge 3) { return $path }
-        }
+        if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) { return $path }
     }
 }
 
