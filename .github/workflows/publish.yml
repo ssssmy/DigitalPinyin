@@ -1,0 +1,86 @@
+name: Upload verified installers
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag (e.g. v0.0.1)
+        required: true
+        type: string
+      build_id:
+        description: Successful manual Desktop builds run ID
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.release_tag }}
+      BUILD_ID: ${{ inputs.build_id }}
+    steps:
+      - name: Match the build and its source commits to this release
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$BUILD_ID" =~ ^[0-9]+$ ]]
+          gh release view "$TAG" --json url
+          api="repos/$GH_REPO"
+          run="$api/actions/runs/$BUILD_ID"
+          gh api "$run" | jq -e '
+            .path == ".github/workflows/build.yml" and .event == "workflow_dispatch"
+            and .head_branch == "main" and .conclusion == "success"'
+          source_sha=$(gh api "$api/commits/$TAG" --jq .sha)
+          gh api "$run/jobs" --jq '.jobs[] | select(.conclusion=="success") | .id' > jobs
+          test "$(wc -l < jobs)" -eq 4
+          while read -r job; do
+            gh api "$api/actions/jobs/$job/logs" > "$job.log"
+            grep -F "$source_sha" "$job.log"
+          done < jobs
+      - name: Verify artifact digests and prepare checksums
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO/actions"
+          gh api "$api/runs/$BUILD_ID/artifacts" \
+            --jq '.artifacts[] | select(.expired==false) | [.id, .digest] | @tsv' > artifacts
+          test "$(wc -l < artifacts)" -eq 4
+          mkdir files
+          while read -r id digest; do
+            gh api "$api/artifacts/$id/zip" > "$id.zip"
+            echo "${digest#sha256:}  $id.zip" | sha256sum --check
+            unzip -jn "$id.zip" -d files
+          done < artifacts
+          cd files
+          base="DigitalPinyin-${TAG#v}"
+          files=("$base-macOS-arm64.dmg" "$base-Windows-x64-Setup.exe"
+                 "$base"-Linux-{x64,arm64}.{deb,tar.gz})
+          test "$(find . -type f | wc -l)" -eq "${#files[@]}"
+          for f in "${files[@]}"; do [[ -s "$f" && ! -L "$f" ]]; done
+          file "${files[@]}"
+          sha256sum "${files[@]}" | tee SHA256SUMS.txt
+      - name: Upload new files without replacing any existing release asset
+        working-directory: files
+        run: |
+          set -euo pipefail
+          release="repos/$GH_REPO/releases/tags/$TAG"
+          gh api "$release" > ../existing.json
+          for f in DigitalPinyin-* SHA256SUMS.txt; do
+            digest="sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+            if jq -e --arg name "$f" '.assets[] | select(.name == $name)' ../existing.json > /dev/null; then
+              jq -e --arg name "$f" --arg digest "$digest" \
+                '.assets[] | select(.name == $name) | .digest == $digest' ../existing.json
+            else
+              gh release upload "$TAG" "$f"
+            fi
+          done
+          gh api "$release" --jq '.assets[] | select(.state=="uploaded") | "\(.digest | sub("^sha256:"; ""))  \(.name)"' > ../uploaded
+          sha256sum DigitalPinyin-* SHA256SUMS.txt | while read -r checksum; do
+            grep -Fx "$checksum" ../uploaded
+          done
